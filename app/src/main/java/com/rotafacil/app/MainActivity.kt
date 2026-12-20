@@ -60,15 +60,23 @@ class MainActivity : Activity() {
             startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))); return
         }
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != 0) {
+            @Suppress("NewApi")
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1); return
         }
         val mpm = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
+        @Suppress("DEPRECATION")
         startActivityForResult(mpm.createScreenCaptureIntent(), 42)
     }
 
-    override fun onRequestPermissionsResult(r: Int, p: Array<out String>, g: IntArray) { super.onRequestPermissionsResult(r, p, g); start() }
+    @Deprecated("Deprecated in Java")
+    override fun onRequestPermissionsResult(r: Int, p: Array<out String>, g: IntArray) {
+        @Suppress("DEPRECATION")
+        super.onRequestPermissionsResult(r, p, g); start()
+    }
 
+    @Deprecated("Deprecated in Java")
     override fun onActivityResult(req: Int, res: Int, data: Intent?) {
+        @Suppress("DEPRECATION")
         super.onActivityResult(req, res, data)
         if (req == 42 && res == RESULT_OK && data != null) {
             Repo.addresses.clear()

@@ -60,12 +60,16 @@ class LoginActivity : Activity() {
 
     private fun google() {
         val id = resources.getIdentifier("default_web_client_id", "string", packageName)
+        if (id == 0) { msg("Configuração do Google Sign-In ausente (default_web_client_id). Verifique o google-services.json."); return }
         val opt = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN).requestIdToken(getString(id)).requestEmail().build()
         val c = GoogleSignIn.getClient(this, opt)
+        @Suppress("DEPRECATION")
         c.signOut().addOnCompleteListener { startActivityForResult(c.signInIntent, 7) }
     }
 
+    @Deprecated("Deprecated in Java")
     override fun onActivityResult(r: Int, res: Int, d: Intent?) {
+        @Suppress("DEPRECATION")
         super.onActivityResult(r, res, d)
         if (r != 7) return
         try {

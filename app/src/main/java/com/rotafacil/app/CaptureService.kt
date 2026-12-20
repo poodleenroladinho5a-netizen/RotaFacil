@@ -44,7 +44,14 @@ class CaptureService : Service() {
         if (Build.VERSION.SDK_INT >= 29) startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION) else startForeground(1, n)
 
         val mpm = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
-        projection = mpm.getMediaProjection(i.getIntExtra("code", Activity.RESULT_OK), i.getParcelableExtra("data")!!)
+        val dataIntent: Intent? = if (Build.VERSION.SDK_INT >= 33) {
+            i.getParcelableExtra("data", Intent::class.java)
+        } else {
+            @Suppress("DEPRECATION")
+            i.getParcelableExtra("data")
+        }
+        if (dataIntent == null) { stopSelf(); return START_NOT_STICKY }
+        projection = mpm.getMediaProjection(i.getIntExtra("code", Activity.RESULT_OK), dataIntent)
         projection!!.registerCallback(object : MediaProjection.Callback() { override fun onStop() { stopSelf() } }, h)
 
         wm = getSystemService(WINDOW_SERVICE) as WindowManager
@@ -85,7 +92,7 @@ class CaptureService : Service() {
     }
 
     private fun finish() {
-        if (Repo.addresses.isNotEmpty()) Repo.setCredits(this, Repo.credits(this) - 1)
+        if (Repo.addresses.isNotEmpty()) Repo.setCredits(this, maxOf(0, Repo.credits(this) - 1))
         startActivity(Intent(this, ResultActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         stopSelf()
     }
