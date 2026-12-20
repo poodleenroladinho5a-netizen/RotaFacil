@@ -6,7 +6,7 @@ on:
       build_mode:
         description: 'Build target mode'
         required: false
-        default: 'DEBUG_APK'
+        default: 'PLAY_STORE_AAB'
   push:
     branches:
       - 'main'
@@ -19,7 +19,7 @@ permissions:
 
 jobs:
   build-apk:
-    name: Build RotaFacil (Debug APK)
+    name: Build RotaFacil (Play Store .AAB)
     runs-on: ubuntu-latest
 
     steps:
@@ -118,25 +118,25 @@ jobs:
           set -euo pipefail
           gradle tasks --no-daemon --stacktrace >/dev/null
 
-      - name: Build Debug APK
+      - name: Build Play Store .AAB
         run: |
           set -euo pipefail
-          gradle assembleDebug --stacktrace --no-daemon
+          gradle bundleRelease --stacktrace --no-daemon
 
       - name: Verify Build Output
         id: verify_output
         run: |
           set -euo pipefail
-          PREFERRED_DIR="app/build/outputs/apk/debug"
+          PREFERRED_DIR="app/build/outputs/bundle/release"
           OUT_FILE=""
           if [ -d "$PREFERRED_DIR" ]; then
-            OUT_FILE=$(find "$PREFERRED_DIR" -maxdepth 2 -type f -name "*.apk" ! -name "*androidTest*" ! -name "*-unsigned.apk" | head -n 1 || true)
+            OUT_FILE=$(find "$PREFERRED_DIR" -maxdepth 2 -type f -name "*.aab" ! -name "*androidTest*" ! -name "*-unsigned.apk" | head -n 1 || true)
           fi
           if [ -z "$OUT_FILE" ]; then
-            OUT_FILE=$(find . -path "*/build/outputs/*" -type f -name "*.apk" ! -name "*androidTest*" ! -name "*-unsigned.apk" | head -n 1 || true)
+            OUT_FILE=$(find . -path "*/build/outputs/*" -type f -name "*.aab" ! -name "*androidTest*" ! -name "*-unsigned.apk" | head -n 1 || true)
           fi
           if [ -z "$OUT_FILE" ] || [ ! -f "$OUT_FILE" ] || [ ! -s "$OUT_FILE" ]; then
-            echo "::error::Build finished but no valid *.apk file was found in $PREFERRED_DIR or subprojects."
+            echo "::error::Build finished but no valid *.aab file was found in $PREFERRED_DIR or subprojects."
             find . -path "*/build/outputs/*" -maxdepth 6 2>/dev/null || true
             exit 1
           fi
@@ -172,7 +172,7 @@ jobs:
       - name: Upload Build Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: cta-debug-apk
+          name: cta-play-store-aab
           path: ${{ steps.verify_output.outputs.output_file }}
           if-no-files-found: error
           retention-days: 14
@@ -185,7 +185,7 @@ jobs:
           set -euo pipefail
           PKG_FILE="${{ steps.verify_output.outputs.output_file }}"
           if [ -n "$PKG_FILE" ] && [ -f "$PKG_FILE" ]; then
-            ASSET_PATH="${RUNNER_TEMP}/rotafacil-${GITHUB_RUN_NUMBER}.apk"
+            ASSET_PATH="${RUNNER_TEMP}/rotafacil-${GITHUB_RUN_NUMBER}.aab"
             cp "$PKG_FILE" "$ASSET_PATH"
             gh release create "build-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}" "$ASSET_PATH" \
               --target "${GITHUB_SHA}" \
